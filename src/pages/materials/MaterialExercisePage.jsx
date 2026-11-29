@@ -5,13 +5,15 @@ import { resolveUploadUrl } from "../../lib/mediaUrl.js";
 import { useMyExercise, useRegradeAttempt, useSubmitExercise } from "../../hooks/useMaterials.js";
 
 const BLANK_RE = /_{2,}/;
+const letter = (i) => String.fromCharCode(65 + i);
 
 /**
  * Học liệu khoá học — bài tập của khoá (mỗi khoá một bộ). Chỉ mở khi đã xem đủ
  * TẤT CẢ video của khoá (máy chủ chặn, trang chỉ hiện lời nhắn).
  *
- * Ba dạng: chọn từ điền vào chỗ trống, viết chữ Hán theo pinyin (chấm tự
- * động), đặt câu với từ cho sẵn + hình (AI chấm). Nộp xong hiện đáp án, lời
+ * Bốn dạng: chọn từ điền vào chỗ trống, viết chữ Hán theo pinyin, chọn đáp
+ * án đúng A/B/C (nối vế câu hoặc đọc đoạn văn) — chấm tự động; đặt câu với từ
+ * cho sẵn + hình (AI chấm). Nộp xong hiện đáp án, lời
  * giải, nhận xét; làm lại bao nhiêu lần cũng được.
  */
 export default function MaterialExercisePage() {
@@ -221,6 +223,8 @@ function SectionForm({ index, section, answers, setAnswer }) {
         </ol>
       )}
 
+      {section.type === "choice" && <ChoiceForm section={section} answers={answers} setAnswer={setAnswer} />}
+
       {section.type === "sentence" && (
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
           {section.items.map((it, i) => (
@@ -246,6 +250,97 @@ function SectionForm({ index, section, answers, setAnswer }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** Đoạn văn của phần đọc hiểu. */
+function Passage({ text }) {
+  if (!text) return null;
+  return <p lang="zh" className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-100 text-lg leading-8 text-gray-900 whitespace-pre-line">{text}</p>;
+}
+
+/** Các vế / lựa chọn dùng chung của phần nối vế câu: A. …  B. … */
+function SharedOptions({ options }) {
+  if (!options?.length) return null;
+  return (
+    <ul className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-100 space-y-1">
+      {options.map((o, i) => (
+        <li key={i} className="text-lg text-gray-900">
+          <span className="font-semibold text-orange-700 mr-1.5">{letter(i)}.</span>
+          {o}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Chọn đáp án đúng. Phần có lựa chọn dùng chung (nối vế câu) -> mỗi câu chọn
+ * chữ cái; câu có lựa chọn riêng (đọc hiểu) -> chọn cả dòng lựa chọn.
+ */
+function ChoiceForm({ section, answers, setAnswer }) {
+  const shared = section.options || [];
+  return (
+    <>
+      <Passage text={section.passage} />
+      <SharedOptions options={shared} />
+      <ol className="mt-3 space-y-4">
+        {section.items.map((it, i) => {
+          const picked = (answers[it.id] || [])[0] || "";
+          const opts = shared.length ? shared : it.options;
+          const pick = (l) => setAnswer(it.id, [l]);
+          return (
+            <li key={it.id} className="flex gap-2">
+              <span className="text-sm text-gray-400 w-5 shrink-0 mt-1.5">{i + 1}.</span>
+              <div className="flex-1 min-w-0">
+                <p lang="zh" className="text-lg text-gray-900">
+                  {it.text}
+                </p>
+                <div role="radiogroup" aria-label={`Câu ${i + 1}`} className={"mt-2 " + (shared.length ? "flex flex-wrap gap-2" : "space-y-1.5")}>
+                  {opts.map((o, oi) => {
+                    const l = letter(oi);
+                    const on = picked === l;
+                    return shared.length ? (
+                      <button
+                        key={l}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        title={o}
+                        onClick={() => pick(l)}
+                        className={
+                          "w-11 h-11 rounded-full border-2 text-base font-semibold transition-colors " +
+                          (on ? "bg-orange-500 border-orange-500 text-white" : "bg-white border-orange-200 text-gray-700 hover:border-orange-400")
+                        }
+                      >
+                        {l}
+                      </button>
+                    ) : (
+                      <button
+                        key={l}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => pick(l)}
+                        className={
+                          "w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-lg transition-colors " +
+                          (on ? "bg-orange-50 border-orange-500 text-gray-900" : "bg-white border-gray-200 text-gray-800 hover:border-orange-300")
+                        }
+                      >
+                        <span className={"w-7 h-7 shrink-0 rounded-full text-sm font-semibold flex items-center justify-center " + (on ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600")}>
+                          {l}
+                        </span>
+                        <span lang="zh">{o}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 
@@ -285,7 +380,7 @@ function ResultView({ attempt, onRetake, videoPath }) {
         <div className="flex flex-wrap gap-x-8 gap-y-2 mt-1">
           {a.autoTotal > 0 && (
             <p className="text-gray-900">
-              Điền từ / viết chữ: <span className="text-2xl font-bold text-orange-600">{a.autoCorrect}</span>
+              {(a.sections || []).some((s) => s.type === "choice") ? "Phần tự chấm" : "Điền từ / viết chữ"}: <span className="text-2xl font-bold text-orange-600">{a.autoCorrect}</span>
               <span className="text-gray-500">/{a.autoTotal} đúng</span>
             </p>
           )}
@@ -321,9 +416,18 @@ function ResultView({ attempt, onRetake, videoPath }) {
       {(a.sections || []).map((s, i) => (
         <section key={s.id} className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5">
           <SectionHeader index={i} title={s.title} />
+          {s.type === "choice" && (
+            <>
+              <Passage text={s.passage} />
+              {s.explain && <p className="mt-2 text-sm text-gray-600 whitespace-pre-line bg-gray-50 rounded-lg px-3 py-2">{s.explain}</p>}
+              <SharedOptions options={s.options} />
+            </>
+          )}
           <ol className="mt-3 space-y-4">
             {s.items.map((it, ii) =>
-              s.type === "sentence" ? (
+              s.type === "choice" ? (
+                <ChoiceResult key={it.id} n={ii + 1} item={it} shared={s.options || []} given={a.answers?.[it.id]?.[0] || ""} correct={a.results?.[it.id]?.correct?.[0]} />
+              ) : s.type === "sentence" ? (
                 <SentenceResult key={it.id} n={ii + 1} item={it} answer={a.answers?.[it.id]} result={a.results?.[it.id]} aiDone={ai.status === "done"} />
               ) : (
                 <BlankResult key={it.id} item={it} given={a.answers?.[it.id] || []} correct={a.results?.[it.id]?.correct || []} />
@@ -357,6 +461,37 @@ function BlankResult({ item, given, correct }) {
             }
           />
         </div>
+        {item.explain && <p className="mt-1 text-sm text-gray-600 whitespace-pre-line bg-gray-50 rounded-lg px-3 py-2">{item.explain}</p>}
+      </div>
+    </li>
+  );
+}
+
+function ChoiceResult({ n, item, shared, given, correct }) {
+  const opts = shared.length ? shared : item.options || [];
+  const right = item.answers?.[0] || "";
+  const label = (l) => {
+    const o = opts[l.charCodeAt(0) - 65];
+    return o && !shared.length ? `${l}. ${o}` : l;
+  };
+  return (
+    <li className="flex gap-2">
+      <span className={"text-sm w-5 shrink-0 mt-1.5 " + (correct ? "text-green-600" : "text-red-500")}>{correct ? "✓" : "✗"}</span>
+      <div className="flex-1 min-w-0">
+        <p lang="zh" className="text-lg text-gray-900">
+          <span className="text-sm text-gray-400 mr-1">{n}.</span>
+          {item.text}
+        </p>
+        <p className="mt-1 text-base">
+          {correct ? (
+            <span className="px-1.5 rounded bg-green-100 text-green-800 font-medium">{label(given)}</span>
+          ) : (
+            <>
+              <span className="px-1.5 rounded bg-red-100 text-red-700 line-through">{given ? label(given) : "(chưa chọn)"}</span>
+              <span className="ml-1 px-1.5 rounded bg-green-100 text-green-800 font-medium">{label(right)}</span>
+            </>
+          )}
+        </p>
         {item.explain && <p className="mt-1 text-sm text-gray-600 whitespace-pre-line bg-gray-50 rounded-lg px-3 py-2">{item.explain}</p>}
       </div>
     </li>
