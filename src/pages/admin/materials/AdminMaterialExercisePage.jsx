@@ -9,7 +9,15 @@ const TYPES = {
   word_bank: { label: "Chọn từ điền vào chỗ trống", note: "Tự chấm", placeholder: "选词填空（Chọn từ điền vào chỗ trống）" },
   pinyin: { label: "Viết chữ Hán theo pinyin", note: "Tự chấm", placeholder: "根据所给的拼音写汉字（Viết chữ Hán dựa theo phiên âm cho sẵn）" },
   sentence: { label: "Đặt câu với từ cho sẵn + hình", note: "AI chấm", placeholder: "根据所给词语和图片造句（Đặt câu với từ cho sẵn và hình ảnh）" },
+  choice: { label: "Chọn đáp án đúng (A, B, C…)", note: "Tự chấm", placeholder: "请选出正确答案（Hãy chọn ra đáp án đúng）" },
 };
+const letter = (i) => String.fromCharCode(65 + i);
+/** Mỗi dòng một lựa chọn; bỏ "A." gõ sẵn ở đầu (máy chủ cũng bỏ). */
+const optionLines = (v) =>
+  String(v || "")
+    .split("\n")
+    .map((o) => o.trim().replace(/^\(?[A-Ha-h]\s*[).．.、:：]\s*/, "").trim())
+    .filter(Boolean);
 const BLANK_RE = /_{2,}/g;
 const blankCount = (text) => (String(text || "").match(BLANK_RE) || []).length;
 const tempKey = () => Math.random().toString(36).slice(2, 10);
@@ -42,13 +50,18 @@ const toDraft = (sections) =>
     ...s,
     _k: s.id || tempKey(),
     words: (s.words || []).join("  "),
-    items: s.items.map((it) => ({ ...it, _k: it.id || tempKey() })),
+    passage: s.passage || "",
+    explain: s.explain || "",
+    options: (s.options || []).map((o, i) => `${letter(i)}. ${o}`).join("\n"),
+    items: s.items.map((it) => ({ ...it, _k: it.id || tempKey(), options: (it.options || []).map((o, i) => `${letter(i)}. ${o}`).join("\n") })),
   }));
 
 const newItem = (type) =>
   type === "sentence"
     ? { _k: tempKey(), word: "", image: "", sample: "" }
-    : { _k: tempKey(), text: "", answers: [], explain: "", pinyin: "" };
+    : type === "choice"
+      ? { _k: tempKey(), text: "", options: "", answers: [], explain: "" }
+      : { _k: tempKey(), text: "", answers: [], explain: "", pinyin: "" };
 
 /**
  * Soạn bài tập của một khoá học liệu (mỗi khoá một bộ). Học viên xem đủ mọi
@@ -163,6 +176,38 @@ function Editor({ courseId, data, toast }) {
                 <input className={input + " text-base"} value={s.words} placeholder="中学 哪个 上学 去年 大家 家人 小学生" onChange={(e) => updateSection(si, { words: e.target.value })} />
               </div>
             )}
+            {s.type === "choice" && (
+              <>
+                <div>
+                  <label className="text-xs text-gray-500 mb-1 block">Đoạn văn — bài đọc hiểu (để trống nếu không có)</label>
+                  <textarea
+                    className={input + " text-base"}
+                    rows={s.passage ? 4 : 2}
+                    value={s.passage}
+                    placeholder="今天早上，我坐公交车去了颐和园玩儿。……"
+                    onChange={(e) => updateSection(si, { passage: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-gray-500 mb-1 block">
+                    Lựa chọn dùng chung cho cả phần — bài nối vế câu (mỗi dòng một vế; để trống nếu mỗi câu có lựa chọn riêng)
+                  </label>
+                  <textarea
+                    className={input + " text-base"}
+                    rows={Math.max(2, String(s.options).split("\n").length)}
+                    value={s.options}
+                    placeholder={"A. 所以我经常穿绿色的衣服去运动。\nB. 所以我们要早点儿去。"}
+                    onChange={(e) => updateSection(si, { options: e.target.value })}
+                  />
+                </div>
+                {s.passage && (
+                  <div>
+                    <label className="text-xs text-gray-500 mb-1 block">Lời giải đoạn văn — hiện sau khi nộp (pinyin, nghĩa)</label>
+                    <textarea className={input} rows={3} value={s.explain} onChange={(e) => updateSection(si, { explain: e.target.value })} />
+                  </div>
+                )}
+              </>
+            )}
 
             <ol className="space-y-3">
               {s.items.map((it, ii) => (
@@ -181,6 +226,8 @@ function Editor({ courseId, data, toast }) {
                   </div>
                   {s.type === "sentence" ? (
                     <SentenceItemEditor item={it} onChange={(patch) => updateItem(si, ii, patch)} />
+                  ) : s.type === "choice" ? (
+                    <ChoiceItemEditor item={it} shared={optionLines(s.options)} onChange={(patch) => updateItem(si, ii, patch)} />
                   ) : (
                     <BlankItemEditor type={s.type} item={it} onChange={(patch) => updateItem(si, ii, patch)} />
                   )}
@@ -205,7 +252,7 @@ function Editor({ courseId, data, toast }) {
             <button
               key={type}
               type="button"
-              onClick={() => change((l) => [...l, { _k: tempKey(), type, title: "", words: "", items: [newItem(type)] }])}
+              onClick={() => change((l) => [...l, { _k: tempKey(), type, title: "", words: "", passage: "", options: "", explain: "", items: [newItem(type)] }])}
               className="text-sm px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50"
             >
               + {t.label} <span className="text-xs text-gray-400">({t.note})</span>
@@ -280,6 +327,63 @@ function BlankItemEditor({ type, item, onChange }) {
               }}
             />
           ))}
+        </div>
+      </div>
+      <div>
+        <label className="text-xs text-gray-500 mb-1 block">Lời giải — hiện sau khi nộp (câu đầy đủ, pinyin, nghĩa; mỗi ý một dòng)</label>
+        <textarea className={input} rows={3} value={item.explain} onChange={(e) => onChange({ explain: e.target.value })} />
+      </div>
+    </div>
+  );
+}
+
+function ChoiceItemEditor({ item, shared, onChange }) {
+  const own = optionLines(item.options);
+  const count = shared.length || own.length;
+  const answer = (item.answers || [])[0] || "";
+  return (
+    <div className="space-y-2">
+      <div>
+        <label className="text-xs text-gray-500 mb-1 block">{shared.length ? "Vế đầu của câu" : "Câu hỏi"}</label>
+        <textarea
+          className={input + " text-base"}
+          rows={Math.max(1, String(item.text).split("\n").length)}
+          value={item.text}
+          placeholder={shared.length ? "我小时候很喜欢画画，" : "今天早上，我怎么去颐和园？"}
+          onChange={(e) => onChange({ text: e.target.value })}
+        />
+      </div>
+      {!shared.length && (
+        <div>
+          <label className="text-xs text-gray-500 mb-1 block">Các lựa chọn (mỗi dòng một lựa chọn, theo thứ tự A, B, C…)</label>
+          <textarea
+            className={input + " text-base"}
+            rows={Math.max(3, String(item.options).split("\n").length)}
+            value={item.options}
+            placeholder={"A. 坐出租车\nB. 坐公交车\nC. 坐地铁"}
+            onChange={(e) => onChange({ options: e.target.value })}
+          />
+        </div>
+      )}
+      <div>
+        <label className="text-xs text-gray-500 mb-1 block">Đáp án đúng {count < 2 && "— nhập ít nhất 2 lựa chọn trước"}</label>
+        <div className="flex flex-wrap gap-1.5">
+          {Array.from({ length: count }, (_, i) => {
+            const l = letter(i);
+            return (
+              <button
+                key={l}
+                type="button"
+                onClick={() => onChange({ answers: [l] })}
+                className={
+                  "w-9 h-9 rounded-full border text-sm font-semibold " +
+                  (answer === l ? "bg-green-600 border-green-600 text-white" : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50")
+                }
+              >
+                {l}
+              </button>
+            );
+          })}
         </div>
       </div>
       <div>
