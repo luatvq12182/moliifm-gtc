@@ -198,6 +198,7 @@ export default function CourseFormModal({
               >
                 <option value="draft">Bản nháp</option>
                 <option value="published">Đã xuất bản</option>
+                <option value="unlisted">Ẩn — chỉ vào bằng link</option>
               </select>
             </div>
           </div>
