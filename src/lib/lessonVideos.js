@@ -14,7 +14,16 @@ export function flattenLessonDialogue(videos) {
 
 // Các dạng bài tập ĐÃ BIẾT. Khoá HSK 3/4 sẽ có dạng mới — thêm vào đây là mọi
 // phép đếm/kiểm tra trong file này tự chạy theo.
-export const EXERCISE_TYPES = ['multipleChoice', 'trueFalse', 'sentenceOrder', 'shortAnswer']
+export const EXERCISE_TYPES = [
+    'multipleChoice',
+    'trueFalse',
+    'sentenceOrder',
+    'shortAnswer',
+    // Khoá HSK 3 trở đi
+    'fillBlank',
+    'pinyinWrite',
+    'makeSentence',
+]
 
 export function countExercises(exercises) {
     return EXERCISE_TYPES.reduce(

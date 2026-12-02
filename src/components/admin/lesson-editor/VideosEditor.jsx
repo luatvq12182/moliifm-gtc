@@ -12,6 +12,9 @@ const EMPTY_EXERCISES = () => ({
   trueFalse: [],
   sentenceOrder: [],
   shortAnswer: [],
+  fillBlank: [],
+  pinyinWrite: [],
+  makeSentence: [],
 });
 
 // Mỗi video là một khối nội dung khép kín, khớp một-một với một file docx mà

@@ -60,6 +60,14 @@ export default function AdminCoursesPage() {
     }
   };
 
+  // unlisted: không hiện ở danh sách khoá học của học viên, vào bằng link trực tiếp được.
+  const STATUS_BADGE = {
+    published: ["Đã xuất bản", "Xuất bản", "bg-green-100 text-green-700"],
+    unlisted: ["Ẩn — chỉ vào bằng link", "Chỉ link", "bg-blue-50 text-blue-700"],
+    draft: ["Bản nháp", "Nháp", "bg-yellow-100 text-yellow-700"],
+  };
+  const badge = (c) => STATUS_BADGE[c.status] || STATUS_BADGE.draft;
+
   const handleToggleStatus = (course) => {
     updateCourse.mutate({
       id: course._id,
@@ -184,14 +192,10 @@ export default function AdminCoursesPage() {
                           <span
                             className={
                               "text-xs font-medium px-2.5 py-1 rounded-full " +
-                              (c.status === "published"
-                                ? "bg-green-100 text-green-700"
-                                : "bg-yellow-100 text-yellow-700")
+                              badge(c)[2]
                             }
                           >
-                            {c.status === "published"
-                              ? "Đã xuất bản"
-                              : "Bản nháp"}
+                            {badge(c)[0]}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
@@ -246,12 +250,10 @@ export default function AdminCoursesPage() {
                       <span
                         className={
                           "shrink-0 text-[11px] font-medium px-2 py-1 rounded-full " +
-                          (c.status === "published"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-yellow-100 text-yellow-700")
+                          badge(c)[2]
                         }
                       >
-                        {c.status === "published" ? "Xuất bản" : "Nháp"}
+                        {badge(c)[1]}
                       </span>
                     </div>
                     {c.description && (

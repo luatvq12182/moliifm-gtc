@@ -366,6 +366,13 @@ function ExerciseRow({ answer, index }) {
               <dd className="text-gray-700">{answer.correction}</dd>
             </>
           )}
+          {/* Dạng Đặt câu: nhận xét của AI. */}
+          {answer.note && (
+            <>
+              <dt className="text-xs text-gray-400 pt-0.5">Nhận xét</dt>
+              <dd className="text-gray-700">{answer.note}</dd>
+            </>
+          )}
         </dl>
       </div>
     </li>
@@ -557,6 +564,8 @@ export function AnswerRow({ answer, index }) {
                 )}
               </>
             )}
+            {/* Dạng Đặt câu: nhận xét của AI (đúng hay sai đều hiện). */}
+            {answer.note && <p className="text-xs text-gray-600 mt-1">{answer.note}</p>}
           </div>
         </div>
       </div>

@@ -3,6 +3,9 @@ import MultipleChoice from "./exercises/MultipleChoice.jsx";
 import TrueFalse from "./exercises/TrueFalse.jsx";
 import SentenceOrder from "./exercises/SentenceOrder.jsx";
 import ShortAnswer from "./exercises/ShortAnswer.jsx";
+import FillBlank from "./exercises/FillBlank.jsx";
+import PinyinWrite from "./exercises/PinyinWrite.jsx";
+import MakeSentence from "./exercises/MakeSentence.jsx";
 import ExerciseResultCard from "./ExerciseResultCard.jsx";
 
 // Các dạng bài tập ĐÃ BIẾT, theo thứ tự hiển thị.
@@ -15,6 +18,10 @@ const TABS = [
   { key: "trueFalse", label: "Đúng / Sai" },
   { key: "sentenceOrder", label: "Sắp xếp câu" },
   { key: "shortAnswer", label: "Trả lời câu hỏi" },
+  // Khoá HSK 3 trở đi (file docx "Bài tập luyện tập").
+  { key: "fillBlank", label: "Điền từ" },
+  { key: "pinyinWrite", label: "Viết chữ Hán" },
+  { key: "makeSentence", label: "Đặt câu (AI chấm)" },
 ];
 
 const COMPONENTS = {
@@ -22,9 +29,14 @@ const COMPONENTS = {
   trueFalse: TrueFalse,
   sentenceOrder: SentenceOrder,
   shortAnswer: ShortAnswer,
+  fillBlank: FillBlank,
+  pinyinWrite: PinyinWrite,
+  makeSentence: MakeSentence,
 };
 
-export default function ExerciseSection({ exercises, onComplete, saved, onProgress }) {
+// `aiContext` = { lessonId, videoIndex } — dạng "Đặt câu" cần để máy chủ biết
+// chấm câu nào của bài nào.
+export default function ExerciseSection({ exercises, onComplete, saved, onProgress, aiContext }) {
   // `saved` = trạng thái lưu từ lần học trước (xem onProgress bên dưới).
   const [activeTab, setActiveTab] = useState(() => saved?.activeTab ?? null);
   const [results, setResults] = useState(() => saved?.results || {});
@@ -166,6 +178,7 @@ export default function ExerciseSection({ exercises, onComplete, saved, onProgre
               onFinish={(c, w) => finishTab(t.key, c, w)}
               saved={saved?.tabs?.[t.key]}
               onProgress={(st) => setTabs((all) => ({ ...all, [t.key]: st }))}
+              aiContext={aiContext}
             />
           </div>
         );
