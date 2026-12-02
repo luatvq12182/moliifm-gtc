@@ -260,6 +260,14 @@ function WrongAnswersModal({ items, onClose }) {
                       </span>
                     </div>
                   )}
+
+                  {/* Dạng Đặt câu: nhận xét của AI. */}
+                  {item.note && (
+                    <div className="flex items-start gap-2">
+                      <span className="text-xs text-gray-500 shrink-0 w-20">Nhận xét:</span>
+                      <span className="flex-1 text-xs text-gray-700">{item.note}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             );

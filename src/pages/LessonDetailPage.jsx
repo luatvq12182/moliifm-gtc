@@ -552,6 +552,7 @@ function LessonStudy({ lesson, initial, routeParams, backToLessonsLink }) {
             {perVideo((i) => (
               <ExerciseSection
                 exercises={contents[i].exercises}
+                aiContext={{ lessonId: lesson._id, videoIndex: i }}
                 saved={savedExercise[i]}
                 onProgress={(snapshot) => onExerciseProgress(i, snapshot)}
                 onComplete={(result) =>

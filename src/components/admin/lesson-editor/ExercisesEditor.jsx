@@ -1,5 +1,13 @@
 import { useState } from "react";
 import ListEditor from "./ListEditor.jsx";
+import {
+  FillBlankEditor,
+  PinyinWriteEditor,
+  MakeSentenceEditor,
+  NEW_FILL_BLANK,
+  NEW_PINYIN_WRITE,
+  NEW_MAKE_SENTENCE,
+} from "./NewExerciseEditors.jsx";
 
 // Cho phép admin gõ nhanh theo đúng định dạng có sẵn trong file docx gốc:
 // "她(tā), 是(shì), 我(wǒ)" — parse thành mảng {hanzi, pinyin} để lưu vào DB.
@@ -26,6 +34,17 @@ const TABS = [
   { key: "trueFalse", label: "Đúng / Sai" },
   { key: "sentenceOrder", label: "Sắp xếp câu" },
   { key: "shortAnswer", label: "Trả lời câu hỏi" },
+  // Khoá HSK 3 trở đi (file docx "Bài tập luyện tập").
+  { key: "fillBlank", label: "Điền từ" },
+  { key: "pinyinWrite", label: "Viết chữ Hán theo pinyin" },
+  { key: "makeSentence", label: "Đặt câu + hình (AI chấm)" },
+];
+
+// Dạng mới: video soạn trước khi có dạng này không có sẵn mảng -> coi như rỗng.
+const NEW_TYPES = [
+  { key: "fillBlank", Editor: FillBlankEditor, newItem: NEW_FILL_BLANK, addLabel: "+ Thêm câu điền từ" },
+  { key: "pinyinWrite", Editor: PinyinWriteEditor, newItem: NEW_PINYIN_WRITE, addLabel: "+ Thêm câu viết chữ Hán" },
+  { key: "makeSentence", Editor: MakeSentenceEditor, newItem: NEW_MAKE_SENTENCE, addLabel: "+ Thêm câu đặt câu" },
 ];
 
 const NEW_MC = () => ({
@@ -73,6 +92,17 @@ export default function ExercisesEditor({ exercises, onChange }) {
           </button>
         ))}
       </div>
+
+      {NEW_TYPES.filter((t) => t.key === activeTab).map((t) => (
+        <ListEditor
+          key={t.key}
+          items={exercises[t.key] || []}
+          onChange={updateList(t.key)}
+          newItem={t.newItem}
+          addLabel={t.addLabel}
+          renderItem={(item, index, update) => <t.Editor item={item} update={update} />}
+        />
+      ))}
 
       {activeTab === "multipleChoice" && (
         <ListEditor
