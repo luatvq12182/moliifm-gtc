@@ -63,7 +63,7 @@ const NEW_TF = () => ({
   correction: "",
   correctionPinyin: "",
 });
-const NEW_SO = () => ({ words: [], correctSentence: "" });
+const NEW_SO = () => ({ words: [], correctSentence: "", altSentences: [] });
 const NEW_SA = () => ({ question: "", pinyin: "", acceptedAnswers: [] });
 
 export default function ExercisesEditor({ exercises, onChange }) {
@@ -288,6 +288,23 @@ export default function ExercisesEditor({ exercises, onChange }) {
                 value={item.correctSentence}
                 onChange={(e) => update({ correctSentence: e.target.value })}
                 placeholder="Câu đúng sau khi sắp xếp (vd. 她是我的朋友。)"
+                className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm"
+              />
+              <textarea
+                rows={2}
+                value={(item.altSentences || []).join("\n")}
+                onChange={(e) =>
+                  update({ altSentences: e.target.value.split("\n") })
+                }
+                onBlur={(e) =>
+                  update({
+                    altSentences: e.target.value
+                      .split("\n")
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                  })
+                }
+                placeholder="Các cách sắp xếp khác cũng đúng — mỗi dòng một câu (nếu có)"
                 className="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm"
               />
             </div>
