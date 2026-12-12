@@ -107,9 +107,12 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
           pinyin: "",
           yourAnswer: built,
           yourPinyin,
-          correctAnswer: qq.correctSentence,
-          correctPinyin,
-          note: altsOf(qq).length ? `Cũng đúng: ${altsOf(qq).join(" / ")}` : "",
+          // Nhiều cách đúng: gộp chung vào ô đáp án, cách nhau bằng " / ".
+          correctAnswer: [qq.correctSentence, ...altsOf(qq)].join(" / "),
+          correctPinyin: [
+            correctPinyin,
+            ...altsOf(qq).map((s) => buildOrderedPinyin(s, qq.words)),
+          ].join(" / "),
         };
       });
   };
@@ -278,30 +281,17 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
             "Chính xác!"
           ) : (
             <>
-              <span className="block mb-2">
-                Chưa đúng — câu đúng là:
-              </span>
-              <span className="block">
-                {q.correctSentence}
-              </span>
-              {currentCorrectPinyin && (
-                <span className="block text-xs text-red-400 mt-0.5">
-                  {currentCorrectPinyin}
-                </span>
-              )}
-              {altsOf(q).length > 0 && (
-                <>
-                  <span className="block mt-2 mb-1">Cũng đúng:</span>
-                  {altsOf(q).map((s, i) => (
-                    <span key={i} className="block mb-1">
-                      <span className="block">{s}</span>
-                      <span className="block text-xs text-red-400 mt-0.5">
-                        {buildOrderedPinyin(s, q.words)}
-                      </span>
+              <span className="block mb-2">Chưa đúng — đáp án tham khảo:</span>
+              {[q.correctSentence, ...altsOf(q)].map((s, i) => (
+                <span key={i} className="block mb-1.5 last:mb-0">
+                  <span className="block">{s}</span>
+                  {(i === 0 ? currentCorrectPinyin : buildOrderedPinyin(s, q.words)) && (
+                    <span className="block text-xs text-red-400 mt-0.5">
+                      {i === 0 ? currentCorrectPinyin : buildOrderedPinyin(s, q.words)}
                     </span>
-                  ))}
-                </>
-              )}
+                  )}
+                </span>
+              ))}
             </>
           )}
         </div>
