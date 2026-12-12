@@ -1,7 +1,14 @@
 import { useState, useEffect } from "react";
 
 function normalize(s) {
-  return s.replace(/[，。！？、\s]/g, "");
+  return String(s || "").replace(/[，。！？、；：,.!?;:\s]/g, "");
+}
+
+// Các cách sắp xếp khác cũng đúng (ngoài câu đúng chính).
+function altsOf(q) {
+  return (Array.isArray(q?.altSentences) ? q.altSentences : [])
+    .map((s) => String(s || "").trim())
+    .filter(Boolean);
 }
 
 // Ghép pinyin của các từ theo ĐÚNG THỨ TỰ câu đúng (không theo thứ tự mảng
@@ -102,6 +109,7 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
           yourPinyin,
           correctAnswer: qq.correctSentence,
           correctPinyin,
+          note: altsOf(qq).length ? `Cũng đúng: ${altsOf(qq).join(" / ")}` : "",
         };
       });
   };
@@ -138,7 +146,9 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
 
   const check = () => {
     const built = picked.map((i) => q.words[i].hanzi).join("");
-    const isCorrect = normalize(built) === normalize(q.correctSentence);
+    const isCorrect = [q.correctSentence, ...altsOf(q)].some(
+      (s) => normalize(built) === normalize(s),
+    );
     const next = [...answers];
     next[current] = { picked, isCorrect };
     setAnswers(next);
@@ -278,6 +288,19 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
                 <span className="block text-xs text-red-400 mt-0.5">
                   {currentCorrectPinyin}
                 </span>
+              )}
+              {altsOf(q).length > 0 && (
+                <>
+                  <span className="block mt-2 mb-1">Cũng đúng:</span>
+                  {altsOf(q).map((s, i) => (
+                    <span key={i} className="block mb-1">
+                      <span className="block">{s}</span>
+                      <span className="block text-xs text-red-400 mt-0.5">
+                        {buildOrderedPinyin(s, q.words)}
+                      </span>
+                    </span>
+                  ))}
+                </>
               )}
             </>
           )}
