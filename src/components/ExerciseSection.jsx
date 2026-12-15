@@ -24,6 +24,8 @@ const TABS = [
   { key: "makeSentence", label: "Đặt câu (AI chấm)" },
 ];
 
+const PINYIN_KEY = "gtc_exercise_pinyin";
+
 const COMPONENTS = {
   multipleChoice: MultipleChoice,
   trueFalse: TrueFalse,
@@ -45,6 +47,24 @@ export default function ExerciseSection({ exercises, onComplete, saved, onProgre
   const [answersByTab, setAnswersByTab] = useState(() => saved?.answersByTab || {});
   // Bài làm dở của từng dạng, do chính component dạng bài báo lên.
   const [tabs, setTabs] = useState(() => saved?.tabs || {});
+  // Bật / tắt pinyin trong bài tập (khách yêu cầu) — nhớ theo trình duyệt.
+  // Pinyin gợi ý của dạng "Viết chữ Hán" là đề bài nên luôn hiện.
+  const [showPinyin, setShowPinyin] = useState(() => {
+    try {
+      return localStorage.getItem(PINYIN_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const togglePinyin = () => {
+    const next = !showPinyin;
+    setShowPinyin(next);
+    try {
+      localStorage.setItem(PINYIN_KEY, next ? "1" : "0");
+    } catch {
+      /* trình duyệt chặn lưu: vẫn đổi trong phiên này */
+    }
+  };
 
   // CHỈ giữ dạng bài THỰC SỰ CÓ câu hỏi.
   //
@@ -95,7 +115,8 @@ export default function ExerciseSection({ exercises, onComplete, saved, onProgre
         answered.push(...(answersByTab[t.key] || []));
       } else {
         const detail = tabs[t.key]?.detail || [];
-        correct += detail.filter((a) => a.correct).length;
+        // Đặt câu có điểm lẻ (thiếu dấu câu còn 0.75) -> cộng `points` nếu có.
+        correct += detail.reduce((sum, a) => sum + (a.points ?? (a.correct ? 1 : 0)), 0);
         answered.push(...detail);
       }
     }
@@ -142,8 +163,8 @@ export default function ExerciseSection({ exercises, onComplete, saved, onProgre
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap gap-2 mb-4">
+    <div className={showPinyin ? "" : "[&_[data-py]]:hidden"}>
+      <div className="flex flex-wrap items-center gap-2 mb-4">
         {availableTabs.map((t) => {
           const done = results[t.key] !== undefined;
           return (
@@ -164,6 +185,27 @@ export default function ExerciseSection({ exercises, onComplete, saved, onProgre
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={togglePinyin}
+          aria-pressed={showPinyin}
+          className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50 text-gray-700"
+        >
+          <span
+            className={
+              "relative inline-block w-7 h-4 rounded-full transition-colors " +
+              (showPinyin ? "bg-primary-dark" : "bg-gray-300")
+            }
+          >
+            <span
+              className={
+                "absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-all " +
+                (showPinyin ? "left-3.5" : "left-0.5")
+              }
+            />
+          </span>
+          Pinyin
+        </button>
       </div>
 
       {/* Mọi dạng bài đều nằm trong DOM, chỉ ẩn/hiện bằng CSS — nhờ vậy mỗi

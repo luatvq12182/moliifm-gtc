@@ -9,11 +9,19 @@ const VERDICT = {
   chua_dat: { label: "Chưa đạt", cls: "bg-red-100 text-red-700" },
 };
 
+// Câu phải kết thúc bằng dấu câu (。？！…), cho phép ngoặc / nháy đóng sau đó.
+const ENDS_WITH_PUNCT = /[。！？!?.…～~][”’」』）)"']*$/;
+const missingEndPunct = (text) => !ENDS_WITH_PUNCT.test(String(text || "").trim());
+// Thiếu dấu câu cuối câu: trừ 0.25 điểm (khách chốt) — câu "Đạt" còn 0.75.
+const PUNCT_PENALTY = 0.25;
+const pointsOf = (a) => (a && a.isCorrect ? 1 - (a.missingPunct ? PUNCT_PENALTY : 0) : 0);
+
 /**
  * Đặt câu với từ / cấu trúc cho sẵn + hình — AI chấm (khoá HSK 3 trở đi).
  *
  * Mỗi câu gửi lên máy chủ chấm riêng (POST /lesson-attempts/grade-sentence);
- * máy chủ tự lấy từ cho sẵn, hình, câu mẫu trong bài học. "Đạt" mới tính đúng.
+ * máy chủ tự lấy từ cho sẵn, hình, câu mẫu trong bài học. "Đạt" mới tính đúng (1 điểm; thiếu dấu
+ * câu cuối câu còn 0.75 — máy kiểm tra, không nhờ AI).
  * AI lỗi / hết lượt trong ngày: học viên chấm lại sau, hoặc bỏ qua để xem câu
  * mẫu (câu đó tính chưa đúng).
  *
@@ -45,8 +53,10 @@ export default function MakeSentence({ questions, onFinish, saved, onProgress, a
     items.map((q, i) => {
       const a = list[i];
       const v = a && VERDICT[a.verdict];
+      const punct = a && !a.skipped && a.missingPunct ? `Thiếu dấu câu cuối câu (。)${a.isCorrect ? ` — trừ ${PUNCT_PENALTY} điểm` : ""}.` : "";
       return {
         correct: Boolean(a && a.isCorrect),
+        points: pointsOf(a),
         type: "Đặt câu",
         question: `Đặt câu với: ${q.word}`,
         pinyin: "",
@@ -56,7 +66,7 @@ export default function MakeSentence({ questions, onFinish, saved, onProgress, a
         correctPinyin: q.samplePinyin || "",
         correction: a && !a.isCorrect && a.corrected && a.corrected !== a.value ? a.corrected : "",
         correctionPinyin: "",
-        note: v ? `AI chấm: ${v.label}${a.comment ? ` — ${a.comment}` : ""}` : a?.skipped ? "Chưa được AI chấm." : "",
+        note: v ? `AI chấm: ${v.label}${a.comment ? ` — ${a.comment}` : ""}${punct ? ` ${punct}` : ""}` : a?.skipped ? "Chưa được AI chấm." : "",
       };
     });
 
@@ -71,7 +81,7 @@ export default function MakeSentence({ questions, onFinish, saved, onProgress, a
   const answer = answers[current];
   const checked = answer !== null;
   const allAnswered = answers.every((a) => a !== null);
-  const correctCount = answers.filter((a) => a && a.isCorrect).length;
+  const correctCount = answers.reduce((sum, a) => sum + pointsOf(a), 0);
   const v = answer && VERDICT[answer.verdict];
 
   const record = (entry) => {
@@ -92,7 +102,7 @@ export default function MakeSentence({ questions, onFinish, saved, onProgress, a
         index: current,
         answer: text,
       });
-      record({ value: text, verdict: r.verdict, comment: r.comment, corrected: r.corrected, isCorrect: r.verdict === "dat", skipped: false });
+      record({ value: text, verdict: r.verdict, comment: r.comment, corrected: r.corrected, isCorrect: r.verdict === "dat", missingPunct: missingEndPunct(text), skipped: false });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -160,7 +170,12 @@ export default function MakeSentence({ questions, onFinish, saved, onProgress, a
           ) : (
             <p className="text-gray-500">Câu này chưa được AI chấm — bạn so với câu mẫu nhé.</p>
           )}
-          {answer.corrected && answer.corrected !== answer.value && !answer.isCorrect && (
+          {v && answer.missingPunct && (
+            <p className="text-red-700">
+              Thiếu dấu câu cuối câu (。){answer.isCorrect ? ` — trừ ${PUNCT_PENALTY} điểm` : ""}.
+            </p>
+          )}
+          {answer.corrected && answer.corrected !== answer.value && (!answer.isCorrect || answer.missingPunct) && (
             <p className="text-green-800">
               <span className="text-xs text-gray-500 mr-1">Gợi ý sửa:</span>
               {answer.corrected}
@@ -170,7 +185,7 @@ export default function MakeSentence({ questions, onFinish, saved, onProgress, a
             <div className="pt-1.5 border-t border-gray-200">
               <p className="text-xs text-gray-500">Câu mẫu:</p>
               <p className="text-gray-900">{q.sample}</p>
-              {q.samplePinyin && <p className="text-xs text-gray-500">{q.samplePinyin}</p>}
+              {q.samplePinyin && <p data-py className="text-xs text-gray-500">{q.samplePinyin}</p>}
               {q.sampleVi && <p className="text-xs text-gray-500">{q.sampleVi}</p>}
             </div>
           )}

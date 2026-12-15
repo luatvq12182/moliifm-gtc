@@ -165,7 +165,7 @@ export default function ShortAnswer({ questions, onFinish, saved, onProgress }) 
         Câu {current + 1}/{items.length}
       </p>
       <p className="font-medium mb-1">{q.question}</p>
-      <p className="text-xs text-gray-500 mb-3">{q.pinyin}</p>
+      <p data-py className="text-xs text-gray-500 mb-3">{q.pinyin}</p>
 
       <input
         type="text"
@@ -192,7 +192,7 @@ export default function ShortAnswer({ questions, onFinish, saved, onProgress }) 
               <span className="block mb-2">Chưa đúng - đáp án tham khảo:</span>
               <span className="block">{refAnswer}</span>
               {refPinyin && (
-                <span className="text-xs text-red-400 mt-0.5">
+                <span data-py className="text-xs text-red-400 mt-0.5">
                   {refPinyin}
                 </span>
               )}

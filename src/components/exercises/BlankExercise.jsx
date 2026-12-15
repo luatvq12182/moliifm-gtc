@@ -159,7 +159,7 @@ export default function BlankExercise({ mode, typeLabel, questions, onFinish, sa
         <div className={"rounded-lg p-3 mb-3 text-sm " + (answer.isCorrect ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700")}>
           <span className="block mb-1">{answer.isCorrect ? "Chính xác!" : "Chưa đúng — đáp án:"}</span>
           <span className="block text-gray-900">{fillSentence(q.sentence, (q.answers || []).map(firstAnswer))}</span>
-          {q.pinyin && <span className="block text-xs text-gray-500 mt-0.5">{q.pinyin}</span>}
+          {q.pinyin && <span data-py className="block text-xs text-gray-500 mt-0.5">{q.pinyin}</span>}
         </div>
       )}
 
