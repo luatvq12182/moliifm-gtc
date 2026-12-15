@@ -40,7 +40,10 @@ export default function ExerciseResultCard({
   wrongAnswers = [],
 }) {
   const percent = Math.round((correct / total) * 100);
-  const wrong = total - correct;
+  // `correct` là ĐIỂM (có thể lẻ: câu đặt câu thiếu dấu câu được 0.75) —
+  // dùng cho điểm số. Số câu đúng / sai đếm theo từng câu.
+  const wrong = wrongAnswers.length;
+  const right = total - wrong;
   const message = getFeedbackMessage(percent);
   const [showWrong, setShowWrong] = useState(false);
 
@@ -84,7 +87,7 @@ export default function ExerciseResultCard({
               icon={<ListIcon />}
               iconBg="bg-green-100 text-green-500"
               label="Số câu đúng"
-              value={correct}
+              value={right}
               valueColor="text-green-600"
             />
             <button

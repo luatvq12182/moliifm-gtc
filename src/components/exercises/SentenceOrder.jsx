@@ -227,7 +227,7 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
             >
               <span className="block">{w.hanzi}</span>
               {w.pinyin && (
-                <span className="block text-[10px] text-gray-500">
+                <span data-py className="block text-[10px] text-gray-500">
                   {w.pinyin}
                 </span>
               )}
@@ -247,7 +247,7 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
             >
               <span className="block">{w.hanzi}</span>
               {w.pinyin && (
-                <span className="block text-[10px] text-gray-400">
+                <span data-py className="block text-[10px] text-gray-400">
                   {w.pinyin}
                 </span>
               )}
@@ -286,7 +286,7 @@ export default function SentenceOrder({ questions, onFinish, saved, onProgress }
                 <span key={i} className="block mb-1.5 last:mb-0">
                   <span className="block">{s}</span>
                   {(i === 0 ? currentCorrectPinyin : buildOrderedPinyin(s, q.words)) && (
-                    <span className="block text-xs text-red-400 mt-0.5">
+                    <span data-py className="block text-xs text-red-400 mt-0.5">
                       {i === 0 ? currentCorrectPinyin : buildOrderedPinyin(s, q.words)}
                     </span>
                   )}

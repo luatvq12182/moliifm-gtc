@@ -129,7 +129,7 @@ export default function TrueFalse({ questions, onFinish, saved, onProgress }) {
         Câu {current + 1}/{items.length}
       </p>
       <p className="font-medium mb-1">{q.statement}</p>
-      <p className="text-xs text-gray-500 mb-3">{q.pinyin}</p>
+      <p data-py className="text-xs text-gray-500 mb-3">{q.pinyin}</p>
 
       <div className="flex gap-3 mb-3">
         {[true, false].map((value) => {
@@ -159,7 +159,7 @@ export default function TrueFalse({ questions, onFinish, saved, onProgress }) {
           <p className="text-[11px] text-green-600 mb-0.5">Sửa:</p>
           <p className="text-sm text-green-800">{q.correction}</p>
           {q.correctionPinyin && (
-            <p className="text-xs text-green-600 mt-0.5">
+            <p data-py className="text-xs text-green-600 mt-0.5">
               {q.correctionPinyin}
             </p>
           )}

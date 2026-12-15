@@ -131,7 +131,7 @@ export default function MultipleChoice({ questions, onFinish, saved, onProgress 
         Câu {current + 1}/{items.length}
       </p>
       <p className="font-medium mb-1">{q.question}</p>
-      <p className="text-xs text-gray-500 mb-3">{q.pinyin}</p>
+      <p data-py className="text-xs text-gray-500 mb-3">{q.pinyin}</p>
 
       <div className="space-y-2 mb-3">
         {q.options.map((opt, i) => {
@@ -152,7 +152,7 @@ export default function MultipleChoice({ questions, onFinish, saved, onProgress 
               }
             >
               {String.fromCharCode(65 + i)}. {opt.hanzi}{" "}
-              <span className="text-xs text-gray-500">({opt.pinyin})</span>
+              <span data-py className="text-xs text-gray-500">({opt.pinyin})</span>
             </button>
           );
         })}
