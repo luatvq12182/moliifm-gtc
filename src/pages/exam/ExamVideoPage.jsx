@@ -38,7 +38,7 @@ export default function ExamVideoPage() {
 
   return (
     <div className="min-h-screen">
-      <SiteHeader backTo={listPath} backLabel="Danh sách video" title={video ? video.title : "Hướng dẫn kỹ năng thi"} />
+      <SiteHeader backTo={listPath} backLabel="Danh sách video" title={video ? video.title : "Bí kíp đạt điểm cao cùng cô Molii"} />
 
       <main className="max-w-5xl mx-auto px-4 py-6">
         {isLoading && <p className="text-sm text-gray-400">Đang tải...</p>}
@@ -68,7 +68,7 @@ export default function ExamVideoPage() {
             <div className="mt-4">
               {index >= 0 && (
                 <p className="text-xs text-primary-dark font-medium">
-                  Hướng dẫn kỹ năng thi · Video {index + 1} / {videos.length}
+                  Bí kíp đạt điểm cao cùng cô Molii · Video {index + 1} / {videos.length}
                 </p>
               )}
               <h2 className="text-lg sm:text-xl font-bold text-gray-900 mt-0.5">{video.title}</h2>

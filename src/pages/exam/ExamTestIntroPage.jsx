@@ -171,7 +171,21 @@ function Intro({ test, levelSlug }) {
         </div>
       )}
 
-      {test.inProgressId ? (
+      {test.gate && !test.gate.unlocked ? (
+        <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <p className="font-medium text-amber-900">🔒 Chưa mở đề này</p>
+          <p className="text-sm text-amber-800 mt-0.5">
+            Bạn cần xem hết {test.gate.total} video &ldquo;Bí kíp đạt điểm cao cùng cô Molii&rdquo; mới được làm đề — đã xem{" "}
+            {test.gate.watched}/{test.gate.total}.
+          </p>
+          <Link
+            to={`/luyen-thi/${levelSlug}?muc=ky-nang`}
+            className="inline-block mt-3 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-medium px-5 py-2.5 rounded-full"
+          >
+            Xem video →
+          </Link>
+        </div>
+      ) : test.inProgressId ? (
         <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm text-amber-800">
             Bạn đang làm dở đề này — giờ vẫn đang chạy.
