@@ -11,7 +11,7 @@ import { myExamVideoThumbPath, useMyExamLevel } from "../../hooks/useExam.js";
  *  - "Luyện đề AI chấm chữa": đề thi thử bấm giờ
  */
 const SECTIONS = [
-  { id: "ky-nang", label: "Hướng dẫn kỹ năng thi" },
+  { id: "ky-nang", label: "Bí kíp đạt điểm cao cùng cô Molii" },
   { id: "luyen-de", label: "Luyện đề" },
 ];
 
@@ -22,6 +22,9 @@ export default function ExamLevelPage() {
   const level = data?.level;
   const videos = data?.videos || [];
   const tests = data?.tests || [];
+  // Phải xem xong mọi video "Bí kíp…" mới được làm đề (máy chủ cũng chặn).
+  const gate = data?.gate || { unlocked: true, watched: 0, total: 0 };
+  const goVideos = () => setParams({ muc: "ky-nang" }, { replace: true });
   const section = SECTIONS.find((s) => s.id === params.get("muc"))?.id || "ky-nang";
 
   return (
@@ -63,7 +66,11 @@ export default function ExamLevelPage() {
                       {s.label}
                     </span>
                     <span className="block text-xs text-gray-500 mt-0.5">
-                      {s.id === "ky-nang" ? `${videos.length} video` : tests.length ? `${tests.length} đề` : "Sắp ra mắt"}
+                      {s.id === "ky-nang"
+                        ? `${videos.length} video` + (gate.total ? ` · đã xem ${gate.watched}/${gate.total}` : "")
+                        : tests.length
+                          ? `${tests.length} đề` + (gate.unlocked ? "" : " · 🔒 chưa mở")
+                          : "Sắp ra mắt"}
                     </span>
                   </button>
                 );
@@ -88,7 +95,10 @@ export default function ExamLevelPage() {
                   </p>
                 </div>
               ) : (
-                <TestList tests={tests} levelSlug={levelSlug} />
+                <>
+                  {!gate.unlocked && <GateNotice gate={gate} onGo={goVideos} />}
+                  <TestList tests={tests} levelSlug={levelSlug} locked={!gate.unlocked} />
+                </>
               ))}
           </>
         )}
@@ -135,16 +145,41 @@ function VideoGrid({ videos, levelSlug }) {
   );
 }
 
-function TestList({ tests, levelSlug }) {
+function GateNotice({ gate, onGo }) {
+  return (
+    <div className="mb-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex-1">
+        <p className="font-medium text-amber-900">🔒 Xem xong video để mở phần luyện đề</p>
+        <p className="text-sm text-amber-800 mt-0.5">
+          Bạn cần xem hết {gate.total} video &ldquo;Bí kíp đạt điểm cao cùng cô Molii&rdquo; — đã xem {gate.watched}/{gate.total}.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onGo}
+        className="shrink-0 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-medium px-4 py-2 rounded-full"
+      >
+        Xem video
+      </button>
+    </div>
+  );
+}
+
+function TestList({ tests, levelSlug, locked }) {
   return (
     <div className="space-y-3">
       {tests.map((t, i) => {
         const open = Boolean(t.inProgressId);
+        // Đang khoá: hiện đề cho biết có gì, nhưng không bấm vào được.
+        const Row = locked ? "div" : Link;
         return (
-          <Link
+          <Row
             key={t._id}
-            to={open ? `/luyen-thi/${levelSlug}/lam-bai/${t.inProgressId}` : `/luyen-thi/${levelSlug}/de/${t._id}`}
-            className="flex items-center gap-4 bg-white rounded-2xl border border-orange-200 p-4 hover:border-primary transition shadow-[0_6px_20px_-6px_rgba(230,168,0,0.25)]"
+            {...(locked ? { "aria-disabled": true } : { to: open ? `/luyen-thi/${levelSlug}/lam-bai/${t.inProgressId}` : `/luyen-thi/${levelSlug}/de/${t._id}` })}
+            className={
+              "flex items-center gap-4 bg-white rounded-2xl border border-orange-200 p-4 transition shadow-[0_6px_20px_-6px_rgba(230,168,0,0.25)] " +
+              (locked ? "opacity-60 cursor-not-allowed" : "hover:border-primary")
+            }
           >
             <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-white font-heading font-semibold text-lg shrink-0">
               {String(i + 1).padStart(2, "0")}
@@ -162,10 +197,14 @@ function TestList({ tests, levelSlug }) {
                     : "Chưa làm"}
               </p>
             </div>
-            <span className="shrink-0 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-medium px-4 py-2 rounded-full">
-              {open ? "Làm tiếp" : t.submittedCount ? "Làm lại" : "Làm đề"}
-            </span>
-          </Link>
+            {locked ? (
+              <span className="shrink-0 bg-gray-200 text-gray-600 text-sm font-medium px-4 py-2 rounded-full">🔒 Chưa mở</span>
+            ) : (
+              <span className="shrink-0 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-medium px-4 py-2 rounded-full">
+                {open ? "Làm tiếp" : t.submittedCount ? "Làm lại" : "Làm đề"}
+              </span>
+            )}
+          </Row>
         );
       })}
     </div>
